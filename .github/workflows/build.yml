@@ -1,13 +1,11 @@
-name: JOYDEBGLORY APK Builder
+
+name: JOYDEBGLORY ZIP to APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
-    paths-ignore:
-      - "apks/**"
+    paths:
+      - "JOYDEBGLORY-project.zip"
 
 permissions:
   contents: write
@@ -26,18 +24,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Extract ZIP Automatically
+        run: |
+          unzip -q JOYDEBGLORY-project.zip -d extracted
 
       - name: Build APK
+        working-directory: extracted/MONKzGLORY
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle --no-daemon assembleDebug
 
       - name: Prepare APK
         run: |
           mkdir -p apks
-          cp app/build/outputs/apk/debug/*.apk apks/JOYDEBGLORY.apk
+          cp extracted/MONKzGLORY/app/build/outputs/apk/debug/app-debug.apk apks/JOYDEBGLORY.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -45,11 +52,10 @@ jobs:
           name: JOYDEBGLORY-APK
           path: apks/JOYDEBGLORY.apk
 
-      - name: Commit APK to Repository
+      - name: Save APK to Repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apks/JOYDEBGLORY.apk
           git commit -m "Build JOYDEBGLORY APK" || echo "No changes"
           git push
-          
